@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phiêu Lưu Xứ Sở Tin Học - Lớp 3</title>
+    <!-- Tải Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tải Tone.js để tạo hiệu ứng âm thanh vui nhộn không cần file ngoài -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Tải Font chữ thân thiện với trẻ em -->
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 50%, #e0e7ff 100%);
+            min-height: 100vh;
+            user-select: none;
+            overflow-x: hidden;
+        }
+
+        /* Hiệu ứng nút bấm nổi 3D */
+        .btn-3d {
+            transition: all 0.15s ease;
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.2);
+        }
+        .btn-3d:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+        }
+
+        /* Hiệu ứng nảy nhẹ cho nhân vật Robot */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        /* Hiệu ứng rung khi trả lời sai */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        /* Hiệu ứng phóng to khi xuất hiện */
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* Tùy chỉnh thanh cuộn */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-3 sm:p-6">
+
+    <!-- Khung chứa chính của trò chơi -->
+    <div id="game-container" class="w-full max-w-3xl bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border-4 border-sky-300 overflow-hidden relative">
+        
+        <!-- Thanh trạng thái trên cùng -->
+        <header id="game-header" class="hidden bg-gradient-to-r from-sky-500 to-indigo-500 text-white p-4 flex items-center justify-between shadow-md">
+            <div class="flex items-center gap-2">
+                <button onclick="confirmGoHome()" class="bg-white/20 hover:bg-white/30 p-2 rounded-xl transition" title="Về trang chủ">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+                </button>
+                <span id="stage-badge" class="font-extrabold text-sm sm:text-base bg-indigo-700/60 px-3 py-1.5 rounded-full">Chặng 1</span>
+            </div>
+
+            <!-- Thanh tiến trình -->
+            <div class="flex-1 mx-3 sm:mx-6">
+                <div class="w-full bg-black/20 rounded-full h-3.5 overflow-hidden p-0.5">
+                    <div id="progress-bar" class="bg-amber-400 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Điểm sao & Nút âm thanh -->
+            <div class="flex items-center gap-3">
+                <div class="flex items-center gap-1.5 bg-amber-400 text-amber-950 font-black px-3 py-1 rounded-full shadow-inner">
+                    <span class="text-lg">⭐</span>
+                    <span id="score-display">0</span>
+                </div>
+                <button id="sound-toggle" onclick="toggleSound()" class="bg-white/20 hover:bg-white/30 p-2 rounded-xl transition" title="Bật/Tắt âm thanh">
+                    🔊
+                </button>
+            </div>
+        </header>
+
+        <!-- MÀN HÌNH 1: TRANG CHỦ (START SCREEN) -->
+        <main id="screen-start" class="p-6 sm:p-10 text-center flex flex-col items-center">
+            <!-- Nhân vật Robot trợ lý SVG -->
+            <div class="w-28 h-28 sm:w-36 sm:h-36 mb-4 animate-float">
+                <svg viewBox="0 0 200 200" class="w-full h-full drop-shadow-lg">
+                    <!-- Ăng-ten -->
+                    <line x1="100" y1="35" x2="100" y2="15" stroke="#3b82f6" stroke-width="8" stroke-linecap="round"/>
+                    <circle cx="100" cy="12" r="10" fill="#f59e0b"/>
+                    <!-- Tai -->
+                    <rect x="20" y="75" width="18" height="40" rx="8" fill="#6366f1"/>
+                    <rect x="162" y="75" width="18" height="40" rx="8" fill="#6366f1"/>
+                    <!-- Đầu Robot -->
+                    <rect x="35" y="35" width="130" height="110" rx="28" fill="#38bdf8" stroke="#0284c7" stroke-width="6"/>
+                    <!-- Màn hình mặt -->
+                    <rect x="50" y="52" width="100" height="75" rx="16" fill="#0f172a"/>
+                    <!-- Mắt -->
+                    <circle cx="78" cy="82" r="11" fill="#38bdf8"/>
+                    <circle cx="81" cy="79" r="4" fill="#ffffff"/>
+                    <circle cx="122" cy="82" r="11" fill="#38bdf8"/>
+                    <circle cx="125" cy="79" r="4" fill="#ffffff"/>
+                    <!-- Miệng cười -->
+                    <path d="M 82 105 Q 100 120 118 105" stroke="#4ade80" stroke-width="6" fill="none" stroke-linecap="round"/>
+                    <!-- Cổ & Thân -->
+                    <rect x="80" y="145" width="40" height="15" fill="#94a3b8"/>
+                    <path d="M 55 160 L 145 160 L 155 195 L 45 195 Z" fill="#6366f1" rx="10"/>
+                    <circle cx="100" cy="178" r="10" fill="#fbbf24"/>
+                </svg>
+            </div>
+
+            <div class="inline-block bg-sky-100 text-sky-700 font-extrabold px-4 py-1 rounded-full text-sm mb-2">
+                ÔN TẬP CUỐI HỌC KÌ I • TIN HỌC LỚP 3
+            </div>
+            <h1 class="text-3xl sm:text-4xl font-black text-slate-800 mb-3 tracking-tight">
+                Phiêu Lưu Xứ Sở Tin Học
+            </h1>
+            <p class="text-slate-600 text-base sm:text-lg max-w-lg mb-8 font-semibold">
+                Chào bé! Cùng bạn Robot <span class="text-sky-600 font-extrabold">Tí Tẹo</span> vượt qua 3 thử thách vui nhộn để ôn trọn bộ đề cương và giành huy hiệu Siêu Sao Tin Học nhé!
+            </p>
+
+            <!-- Lựa chọn chế độ chơi -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full mb-8">
+                <button onclick="startGame('all')" class="btn-3d col-span-1 sm:col-span-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-black text-xl py-4 px-6 rounded-2xl flex items-center justify-center gap-3">
+                    <span>🚀</span> BẮT ĐẦU HÀNH TRÌNH (TRỌN BỘ)
+                </button>
+
+                <button onclick="startGame('quiz')" class="btn-3d bg-sky-100 hover:bg-sky-200 border-2 border-sky-300 text-sky-900 font-extrabold p-4 rounded-2xl flex flex-col items-center gap-1">
+                    <span class="text-2xl">🎯</span>
+                    <span>Chặng 1: Đố Vui</span>
+                    <span class="text-xs font-semibold text-sky-700">14 câu trắc nghiệm</span>
+                </button>
+
+                <button onclick="startGame('order')" class="btn-3d bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-900 font-extrabold p-4 rounded-2xl flex flex-col items-center gap-1">
+                    <span class="text-2xl">🔌</span>
+                    <span>Chặng 2: Tắt Máy</span>
+                    <span class="text-xs font-semibold text-amber-700">Sắp xếp các bước</span>
+                </button>
+
+                <button onclick="startGame('situation')" class="btn-3d bg-purple-100 hover:bg-purple-200 border-2 border-purple-300 text-purple-900 font-extrabold p-4 rounded-2xl flex flex-col items-center gap-1">
+                    <span class="text-2xl">🧠</span>
+                    <span>Chặng 3: Tình Huống</span>
+                    <span class="text-xs font-semibold text-purple-700">Thử thách tự luận</span>
+                </button>
+            </div>
+
+            <button onclick="openStudySheet()" class="text-slate-500 hover:text-sky-600 font-bold text-sm underline flex items-center gap-1">
+                <span>📖</span> Xem nhanh bảng tóm tắt kiến thức trước khi chơi
+            </button>
+        </main>
+
+        <!-- MÀN HÌNH 2: CÂU HỎI TRẮC NGHIỆM (CHẶNG 1) -->
+        <section id="screen-quiz" class="hidden p-5 sm:p-8">
+            <div class="flex items-start gap-3 mb-5 bg-sky-50 p-4 rounded-2xl border-2 border-sky-100">
+                <div class="text-3xl sm:text-4xl bg-white p-2 rounded-xl shadow-sm" id="quiz-icon">💡</div>
+                <div>
+                    <span id="quiz-number" class="text-xs font-extrabold uppercase tracking-wider text-sky-600">Câu hỏi 1 / 14</span>
+                    <h2 id="quiz-question" class="text-lg sm:text-xl font-extrabold text-slate-800 mt-0.5 leading-snug">
+                        Nội dung câu hỏi...
+                    </h2>
+                </div>
+            </div>
+
+            <!-- Danh sách 4 đáp án -->
+            <div id="quiz-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <!-- Các nút đáp án sẽ được render bằng JS -->
+            </div>
+        </section>
+
+        <!-- MÀN HÌNH 3: GHÉP THỨ TỰ TẮT MÁY TÍNH (CHẶNG 2 - CÂU 18A) -->
+        <section id="screen-order" class="hidden p-5 sm:p-8">
+            <div class="text-center mb-5">
+                <span class="bg-amber-100 text-amber-800 text-xs font-extrabold px-3 py-1 rounded-full">THỬ THÁCH THỰC HÀNH (CÂU 18a)</span>
+                <h2 class="text-xl sm:text-2xl font-black text-slate-800 mt-2">
+                    Em hãy xếp thứ tự các bước tắt máy tính đúng cách!
+                </h2>
+                <p class="text-slate-600 text-sm font-semibold mt-1">
+                    Chạm vào từng thẻ hình bên dưới theo thứ tự từ <strong>Bước 1</strong> đến <strong>Bước 4</strong> nhé!
+                </p>
+            </div>
+
+            <!-- 4 Ô trống kết quả -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6 bg-slate-100 p-4 rounded-2xl border-2 border-dashed border-slate-300">
+                <div onclick="removeOrderStep(0)" id="slot-0" class="cursor-pointer bg-white min-h-[120px] rounded-xl border-2 border-slate-300 flex flex-col items-center justify-center p-2 text-center hover:border-rose-400 transition">
+                    <span class="text-xs font-black text-slate-400">BƯỚC 1</span>
+                    <span class="text-slate-300 text-2xl mt-1">?</span>
+                </div>
+                <div onclick="removeOrderStep(1)" id="slot-1" class="cursor-pointer bg-white min-h-[120px] rounded-xl border-2 border-slate-300 flex flex-col items-center justify-center p-2 text-center hover:border-rose-400 transition">
+                    <span class="text-xs font-black text-slate-400">BƯỚC 2</span>
+                    <span class="text-slate-300 text-2xl mt-1">?</span>
+                </div>
+                <div onclick="removeOrderStep(2)" id="slot-2" class="cursor-pointer bg-white min-h-[120px] rounded-xl border-2 border-slate-300 flex flex-col items-center justify-center p-2 text-center hover:border-rose-400 transition">
+                    <span class="text-xs font-black text-slate-400">BƯỚC 3</span>
+                    <span class="text-slate-300 text-2xl mt-1">?</span>
+                </div>
+                <div onclick="removeOrderStep(3)" id="slot-3" class="cursor-pointer bg-white min-h-[120px] rounded-xl border-2 border-slate-300 flex flex-col items-center justify-center p-2 text-center hover:border-rose-400 transition">
+                    <span class="text-xs font-black text-slate-400">BƯỚC 4</span>
+                    <span class="text-slate-300 text-2xl mt-1">?</span>
+                </div>
+            </div>
+
+            <!-- 4 Thẻ hình A, B, C, D để chọn -->
+            <div id="order-cards" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+                <!-- Render bằng JS -->
+            </div>
+
+            <div class="flex justify-center gap-3">
+                <button onclick="resetOrderGame()" class="btn-3d bg-slate-200 hover:bg-slate-300 text-slate-700 font-extrabold py-3 px-5 rounded-xl">
+                    🔄 Làm lại
+                </button>
+                <button id="btn-check-order" onclick="checkOrderAnswer()" disabled class="btn-3d bg-emerald-500 disabled:bg-slate-300 disabled:text-slate-500 text-white font-black py-3 px-8 rounded-xl">
+                    ✅ Kiểm tra kết quả
+                </button>
+            </div>
+        </section>
+
+        <!-- MÀN HÌNH 4: THỬ THÁCH TÌNH HUỐNG & TỰ LUẬN TƯƠNG TÁC (CHẶNG 3 - CÂU 16, 17, 18B) -->
+        <section id="screen-situation" class="hidden p-5 sm:p-8">
+            <div class="bg-purple-50 border-2 border-purple-200 rounded-2xl p-4 mb-5">
+                <span id="sit-badge" class="bg-purple-600 text-white text-xs font-extrabold px-3 py-1 rounded-full">Tình huống 1 / 3</span>
+                <h2 id="sit-title" class="text-lg sm:text-xl font-black text-slate-800 mt-2">
+                    Tiêu đề tình huống
+                </h2>
+                <p id="sit-desc" class="text-slate-600 font-semibold text-sm sm:text-base mt-1">
+                    Mô tả tình huống...
+                </p>
+            </div>
+
+            <!-- Vùng tương tác động cho từng câu tự luận -->
+            <div id="sit-interactive-area" class="mb-6">
+                <!-- Render bằng JS -->
+            </div>
+
+            <div class="flex justify-end">
+                <button id="btn-check-sit" onclick="checkSituationAnswer()" class="btn-3d bg-purple-600 hover:bg-purple-700 text-white font-black py-3 px-8 rounded-xl">
+                    ✨ Xác nhận câu trả lời
+                </button>
+            </div>
+        </section>
+
+        <!-- MÀN HÌNH 5: TỔNG KẾT & NHẬN HUY HIỆU -->
+        <section id="screen-result" class="hidden p-6 sm:p-10 text-center">
+            <div class="text-6xl sm:text-7xl mb-3 animate-bounce">🏆</div>
+            <h2 class="text-2xl sm:text-3xl font-black text-slate-800 mb-2">
+                Hoàn Thành Xuất Sắc!
+            </h2>
+            <p id="result-message" class="text-slate-600 font-bold text-base sm:text-lg mb-6">
+                Bé giỏi quá! Robot Tí Tẹo rất tự hào về bé!
+            </p>
+
+            <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-5 max-w-sm mx-auto mb-6">
+                <div class="text-sm font-extrabold text-amber-800 uppercase">Tổng điểm sao đạt được</div>
+                <div class="text-4xl font-black text-amber-500 my-1 flex items-center justify-center gap-2">
+                    <span>⭐</span> <span id="final-score">0</span>
+                </div>
+                <div id="medal-title" class="inline-block bg-amber-400 text-amber-950 font-black text-xs px-3 py-1 rounded-full mt-1">
+                    HUY HIỆU: CHUYÊN GIA TIN HỌC NHÍ
+                </div>
+            </div>
+
+            <!-- Xem lại các câu bé làm sai (nếu có) -->
+            <div id="review-mistakes-box" class="hidden text-left bg-rose-50 border-2 border-rose-200 rounded-2xl p-4 mb-6 max-h-60 overflow-y-auto">
+                <h3 class="font-black text-rose-800 text-sm mb-2 flex items-center gap-1">
+                    <span>💡</span> Những câu bé cần nhớ thêm nhé:
+                </h3>
+                <ul id="mistakes-list" class="space-y-2 text-sm text-slate-700"></ul>
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-3">
+                <button onclick="goHome()" class="btn-3d bg-sky-500 hover:bg-sky-600 text-white font-black py-3 px-6 rounded-xl">
+                    🏠 Về trang chủ
+                </button>
+                <button onclick="startGame(currentMode)" class="btn-3d bg-emerald-500 hover:bg-emerald-600 text-white font-black py-3 px-6 rounded-xl">
+                    🔄 Chơi lại chặng này
+                </button>
+            </div>
+        </section>
+
+        <!-- HỘP THOẠI PHẢN HỒI SAU MỖI CÂU HỎI (MODAL OVERLAY) -->
+        <div id="feedback-modal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+            <div id="feedback-card" class="bg-white rounded-3xl max-w-md w-full p-6 text-center shadow-2xl border-4 animate-pop">
+                <div id="fb-emoji" class="text-6xl mb-2">🎉</div>
+                <h3 id="fb-title" class="text-2xl font-black mb-2">Chính xác!</h3>
+                <p id="fb-explanation" class="text-slate-600 font-bold text-base mb-6 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    Giải thích chi tiết...
+                </p>
+                <button onclick="nextStep()" class="btn-3d w-full bg-sky-500 hover:bg-sky-600 text-white font-black text-lg py-3.5 rounded-2xl">
+                    Tiếp tục nào! ➔
+                </button>
+            </div>
+        </div>
+
+        <!-- HỘP THOẠI TÓM TẮT KIẾN THỨC (CHEAT SHEET CHO BÉ) -->
+        <div id="study-modal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl border-4 border-sky-300 max-h-[85vh] flex flex-col">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+                    <h3 class="text-xl font-black text-sky-800">📖 Bí Kíp Ôn Tập Nhanh</h3>
+                    <button onclick="closeStudySheet()" class="bg-slate-100 hover:bg-slate-200 text-slate-600 font-black w-8 h-8 rounded-full">✕</button>
+                </div>
+                <div class="overflow-y-auto py-4 space-y-3 text-sm sm:text-base text-slate-700 font-semibold">
+                    <div class="bg-sky-50 p-3 rounded-xl">
+                        <strong class="text-sky-800">1. Thông tin & Xử lí thông tin:</strong><br>
+                        • Con người tiếp nhận thông tin qua <strong>5 giác quan</strong> (mắt, tai, mũi, lưỡi, da) và xử lí bằng <strong>bộ não</strong>.<br>
+                        • Thứ tự: <em>Thu nhận thông tin → Xử lí thông tin → Quyết định</em>.
+                    </div>
+                    <div class="bg-emerald-50 p-3 rounded-xl">
+                        <strong class="text-emerald-800">2. Các bộ phận cơ bản của máy tính để bàn:</strong><br>
+                        • Có <strong>4 bộ phận</strong>: Màn hình, Thân máy, Bàn phím và Chuột. (Máy in không phải bộ phận cơ bản).<br>
+                        • Màn hình cảm ứng thay thế cho <strong>chuột và bàn phím</strong>.
+                    </div>
+                    <div class="bg-amber-50 p-3 rounded-xl">
+                        <strong class="text-amber-800">3. An toàn & Tư thế ngồi:</strong><br>
+                        • Lưng thẳng, mắt cách màn hình <strong>50 – 80 cm</strong>. Tuyệt đối không dùng tay ướt chạm ổ điện.
+                    </div>
+                    <div class="bg-purple-50 p-3 rounded-xl">
+                        <strong class="text-purple-800">4. Chuột & Bàn phím:</strong><br>
+                        • Hai phím có gai <strong>F và J</strong> nằm ở <strong>hàng phím cơ sở</strong>.<br>
+                        • Nhấn nhanh 2 lần nút trái chuột là <strong>nháy đúp chuột</strong>.
+                    </div>
+                    <div class="bg-rose-50 p-3 rounded-xl">
+                        <strong class="text-rose-800">5. Tắt máy tính đúng cách:</strong><br>
+                        • Bước 1: Nháy chuột vào nút <strong>Start</strong> (Hình B)<br>
+                        • Bước 2: Nháy chuột vào nút <strong>Power</strong> (Hình D)<br>
+                        • Bước 3: Nháy chuột vào <strong>Shut down</strong> (Hình A)<br>
+                        • Bước 4: Nhấn nút công tắc để <strong>tắt màn hình</strong> (Hình C).
+                    </div>
+                </div>
+                <button onclick="closeStudySheet()" class="btn-3d mt-2 w-full bg-sky-500 text-white font-black py-3 rounded-xl">
+                    Đã hiểu, vào chơi thôi!
+                </button>
+            </div>
+        </div>
+
+        <!-- HỘP THOẠI XÁC NHẬN THOÁT (THAY THẾ CONFIRM()) -->
+        <div id="confirm-modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl border-4 border-amber-300 animate-pop">
+                <div class="text-5xl mb-2">🤔</div>
+                <h3 class="text-xl font-black text-slate-800 mb-2">Bé muốn quay về trang chủ?</h3>
+                <p class="text-slate-600 font-semibold text-sm mb-5">Điểm số hiện tại của bé sẽ chưa được lưu lại đâu nhé!</p>
+                <div class="flex gap-3">
+                    <button onclick="closeConfirmModal()" class="btn-3d flex-1 bg-slate-200 text-slate-700 font-extrabold py-2.5 rounded-xl">Ở lại chơi</button>
+                    <button onclick="goHome()" class="btn-3d flex-1 bg-rose-500 text-white font-extrabold py-2.5 rounded-xl">Về trang chủ</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. DỮ LIỆU ĐỀ CƯƠNG TIN HỌC LỚP 3
+        // ==========================================
+        const quizData = [
+            {
+                id: "Câu 1",
+                icon: "🔔",
+                question: "Tiếng trống trường báo hiệu giờ ra chơi là thông tin dạng nào?",
+                options: ["Dạng chữ.", "Dạng âm thanh.", "Dạng hình ảnh.", "Dạng chữ và hình ảnh."],
+                correct: 1,
+                explanation: "Tiếng trống trường phát ra âm thanh để tai chúng ta nghe thấy nên đó là thông tin dạng âm thanh."
+            },
+            {
+                id: "Câu 2",
+                icon: "🤝",
+                question: "Khoa thấy Nam vui vẻ, hoà đồng, dễ nói chuyện nên Khoa muốn kết bạn với Nam. Câu nào sau đây là quyết định?",
+                options: [
+                    "Khoa thấy Nam vui vẻ.",
+                    "Nam hoà đồng, dễ nói chuyện.",
+                    "Khoa muốn kết bạn với Nam.",
+                    "Khoa và Nam học cùng lớp."
+                ],
+                correct: 2,
+                explanation: "Sau khi nhận thấy Nam vui vẻ, hoà đồng (thông tin), Khoa đã đưa ra quyết định là 'Khoa muốn kết bạn với Nam'."
+            },
+            {
+                id: "Câu 3",
+                icon: "🧠",
+                question: "Quá trình xử lí thông tin của con người diễn ra theo thứ tự nào?",
+                options: [
+                    "Thu nhận thông tin → Xử lí thông tin → Quyết định.",
+                    "Xử lí thông tin → Thu nhận thông tin → Quyết định.",
+                    "Quyết định → Thu nhận thông tin → Xử lí thông tin.",
+                    "Thu nhận thông tin → Quyết định → Xử lí thông tin."
+                ],
+                correct: 0,
+                explanation: "Đầu tiên giác quan thu nhận thông tin, sau đó bộ não xử lí thông tin và cuối cùng đưa ra quyết định."
+            },
+            {
+                id: "Câu 4",
+                icon: "👀",
+                question: "Trong hoạt động xử lí thông tin của con người, bộ phận nào tiếp nhận thông tin từ bên ngoài?",
+                options: ["Bộ não.", "Các giác quan (mắt, tai, mũi, lưỡi, da).", "Đôi bàn chân.", "Mái tóc."],
+                correct: 1,
+                explanation: "Các giác quan (mắt, tai, mũi, lưỡi, da) giúp con người tiếp nhận thông tin từ thế giới xung quanh."
+            },
+            {
+                id: "Câu 5",
+                icon: "🖥️",
+                question: "Bộ phận nào sau đây KHÔNG phải là bộ phận cơ bản của máy tính để bàn?",
+                options: ["Màn hình.", "Thân máy.", "Bàn phím và chuột.", "Máy in."],
+                correct: 3,
+                explanation: "Máy tính để bàn có 4 bộ phận cơ bản: Màn hình, thân máy, bàn phím và chuột. Máy in là thiết bị mở rộng thêm."
+            },
+            {
+                id: "Câu 6",
+                icon: "📺",
+                question: "Bộ phận nào của máy tính để bàn có chức năng hiển thị kết quả làm việc của máy tính?",
+                options: ["Bàn phím.", "Chuột máy tính.", "Màn hình.", "Thân máy."],
+                correct: 2,
+                explanation: "Màn hình giúp hiển thị hình ảnh, chữ viết và kết quả làm việc của máy tính cho chúng ta xem."
+            },
+            {
+                id: "Câu 7",
+                icon: "📱",
+                question: "Màn hình cảm ứng của điện thoại thông minh và máy tính bảng thực hiện chức năng của những bộ phận nào?",
+                options: ["Loa và màn hình.", "Thân máy và chuột.", "Chuột và bàn phím.", "Loa và bàn phím."],
+                correct: 2,
+                explanation: "Khi chạm tay vào màn hình cảm ứng, ta có thể điều khiển như chuột và gõ chữ như bàn phím."
+            },
+            {
+                id: "Câu 8",
+                icon: "⚡",
+                question: "Việc làm nào sau đây là KHÔNG an toàn khi sử dụng máy tính?",
+                options: [
+                    "Ngồi ngay ngắn, giữ tay khô ráo khi dùng máy tính.",
+                    "Báo ngay cho người lớn khi thấy dây điện của máy tính bị hở.",
+                    "Dùng tay ướt chạm vào ổ cắm điện của máy tính.",
+                    "Tắt máy tính đúng cách sau khi sử dụng xong."
+                ],
+                correct: 2,
+                explanation: "Nước dẫn điện rất nguy hiểm! Tuyệt đối không được dùng tay ướt chạm vào ổ cắm điện hoặc thiết bị điện."
+            },
+            {
+                id: "Câu 9",
+                icon: "🪑",
+                question: "Khi sử dụng máy tính, tư thế ngồi và khoảng cách từ mắt đến màn hình như thế nào là đúng?",
+                options: [
+                    "Lưng thẳng, mắt cách màn hình 50 – 80 cm.",
+                    "Ngồi cúi gập người, mắt cách màn hình 10 – 20 cm.",
+                    "Nằm dài trên bàn, mắt cách màn hình 20 – 30 cm.",
+                    "Ngồi nghiêng sang một bên, mắt cách màn hình 30 – 40 cm."
+                ],
+                correct: 0,
+                explanation: "Ngồi lưng thẳng và giữ mắt cách màn hình từ 50 – 80 cm giúp bảo vệ mắt và cột sống của bé."
+            },
+            {
+                id: "Câu 10",
+                icon: "🖱️",
+                question: "Thao tác nhấn nhanh hai lần liên tiếp nút trái chuột được gọi là gì?",
+                options: ["Nháy chuột.", "Nháy nút phải chuột.", "Nháy đúp chuột.", "Kéo thả chuột."],
+                correct: 2,
+                explanation: "Nhấn nhanh 2 lần liên tiếp nút trái chuột gọi là nháy đúp chuột."
+            },
+            {
+                id: "Câu 11",
+                icon: "✊",
+                question: "Thao tác nhấn và giữ nút trái chuột, di chuyển chuột đến vị trí mới rồi thả ngón tay ra được gọi là gì?",
+                options: ["Nháy chuột.", "Nháy đúp chuột.", "Nháy nút phải chuột.", "Kéo thả chuột."],
+                correct: 3,
+                explanation: "Giữ nút trái chuột, di chuyển đến chỗ mới rồi thả tay ra chính là thao tác kéo thả chuột."
+            },
+            {
+                id: "Câu 12",
+                icon: "⌨️",
+                question: "Hai phím có gai (gờ nổi) F và J nằm ở hàng phím nào trên khu vực chính của bàn phím?",
+                options: ["Hàng phím trên.", "Hàng phím cơ sở.", "Hàng phím dưới.", "Hàng phím số."],
+                correct: 1,
+                explanation: "Hai phím có gai F và J nằm ở hàng phím cơ sở để làm điểm tựa đặt hai ngón trỏ của bé."
+            },
+            {
+                id: "Câu 14",
+                icon: "🛡️",
+                question: "Khi xem thông tin trên Internet, em nên làm gì nếu gặp một trang web có nội dung lạ, không phù hợp với lứa tuổi?",
+                options: [
+                    "Tiếp tục bấm vào xem thử.",
+                    "Đóng trang web đó lại và báo cho người lớn biết.",
+                    "Chia sẻ đường link cho các bạn cùng xem.",
+                    "Tải toàn bộ hình ảnh trên trang đó về máy."
+                ],
+                correct: 1,
+                explanation: "Khi gặp trang web lạ không phù hợp, bé hãy đóng ngay trang web đó lại và báo cho bố mẹ hoặc thầy cô biết nhé!"
+            },
+            {
+                id: "Câu 15",
+                icon: "🎒",
+                question: "Trong các đồ vật sau, đồ vật nào KHÔNG cùng nhóm “đồ dùng học tập” với các đồ vật còn lại?",
+                options: ["Bút chì.", "Thước kẻ.", "Cục tẩy.", "Bát ăn cơm."],
+                correct: 3,
+                explanation: "Bút chì, thước kẻ, cục tẩy đều là đồ dùng học tập. Bát ăn cơm là đồ dùng gia đình trong nhà bếp."
+            }
+        ];
+
+        // Dữ liệu Câu 18a: Sắp xếp thứ tự tắt máy (Đáp án đúng: B -> D -> A -> C)
+        const orderCardsData = [
+            {
+                id: "A",
+                label: "Hình A",
+                text: "Nháy chuột vào Shut down",
+                svg: `<svg viewBox="0 0 120 90" class="w-20 h-16 mx-auto">
+                        <rect x="20" y="5" width="80" height="80" rx="8" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
+                        <rect x="30" y="13" width="60" height="16" rx="4" fill="#fff"/>
+                        <text x="60" y="24" font-size="9" text-anchor="middle" fill="#334155" font-weight="bold">Sleep</text>
+                        <rect x="30" y="35" width="60" height="18" rx="4" fill="#fbbf24" stroke="#b45309" stroke-width="2"/>
+                        <text x="60" y="47" font-size="9" text-anchor="middle" fill="#451a03" font-weight="900">Shut down</text>
+                        <rect x="30" y="59" width="60" height="16" rx="4" fill="#fff"/>
+                        <text x="60" y="70" font-size="9" text-anchor="middle" fill="#334155" font-weight="bold">Restart</text>
+                        <polygon points="82,45 82,63 87,59 91,67 94,65 90,57 96,57" fill="#0f172a" stroke="#fff" stroke-width="1"/>
+                      </svg>`
+            },
+            {
+                id: "B",
+                label: "Hình B",
+                text: "Nháy chuột vào nút Start",
+                svg: `<svg viewBox="0 0 120 90" class="w-20 h-16 mx-auto">
+                        <rect x="10" y="8" width="100" height="74" rx="8" fill="#dbeafe" stroke="#64748b" stroke-width="2"/>
+                        <rect x="10" y="62" width="100" height="20" rx="4" fill="#1d4ed8"/>
+                        <rect x="15" y="65" width="24" height="14" rx="3" fill="#fbbf24" stroke="#b45309" stroke-width="1.5"/>
+                        <rect x="20" y="68" width="6" height="3" fill="#1d4ed8"/>
+                        <rect x="28" y="68" width="6" height="3" fill="#1d4ed8"/>
+                        <rect x="20" y="73" width="6" height="3" fill="#1d4ed8"/>
+                        <rect x="28" y="73" width="6" height="3" fill="#1d4ed8"/>
+                        <polygon points="32,50 32,68 37,64 41,72 44,70 40,62 46,62" fill="#0f172a" stroke="#fff" stroke-width="1"/>
+                      </svg>`
+            },
+            {
+                id: "C",
+                label: "Hình C",
+                text: "Nhấn nút công tắc tắt màn hình",
+                svg: `<svg viewBox="0 0 120 90" class="w-20 h-16 mx-auto">
+                        <rect x="22" y="8" width="76" height="52" rx="6" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
+                        <rect x="28" y="13" width="64" height="38" rx="3" fill="#1e293b"/>
+                        <rect x="52" y="60" width="16" height="10" fill="#94a3b8"/>
+                        <rect x="40" y="70" width="40" height="6" rx="3" fill="#cbd5e1" stroke="#475569" stroke-width="1.5"/>
+                        <circle cx="84" cy="55" r="4.5" fill="#fbbf24" stroke="#b45309" stroke-width="1.5"/>
+                        <path d="M84 78 L84 63" stroke="#dc2626" stroke-width="3" stroke-linecap="round"/>
+                        <polygon points="84,60 80,66 88,66" fill="#dc2626"/>
+                      </svg>`
+            },
+            {
+                id: "D",
+                label: "Hình D",
+                text: "Nháy chuột vào nút Power",
+                svg: `<svg viewBox="0 0 120 90" class="w-20 h-16 mx-auto">
+                        <rect x="20" y="8" width="80" height="74" rx="8" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
+                        <line x1="30" y1="22" x2="75" y2="22" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>
+                        <line x1="30" y1="33" x2="65" y2="33" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>
+                        <rect x="26" y="48" width="68" height="28" rx="6" fill="#fff"/>
+                        <circle cx="76" cy="62" r="11" fill="#fbbf24" stroke="#b45309" stroke-width="1.5"/>
+                        <path d="M76 56 L76 61 M72 58 A 6 6 0 1 0 80 58" stroke="#0f172a" stroke-width="2" fill="none" stroke-linecap="round"/>
+                        <polygon points="82,64 82,80 86,76 90,83 93,81 89,74 94,74" fill="#0f172a" stroke="#fff" stroke-width="1"/>
+                      </svg>`
+            }
+        ];
+
+        // Dữ liệu Chặng 3: Câu hỏi tự luận chuyển thành tương tác (Câu 16, 17, 18b)
+        const situationsData = [
+            {
+                id: "Câu 16",
+                title: "Phân tích tình huống của bạn Minh (Câu 16)",
+                desc: "“Nghe tiếng chuông báo hiệu đến giờ vào lớp, Minh quyết định xếp hàng vào lớp.” Em hãy chọn đáp án đúng cho 3 ý dưới đây nhé!",
+                type: "dropdowns",
+                fields: [
+                    {
+                        label: "1. Thông tin trong tình huống trên là gì?",
+                        options: ["-- Chọn câu trả lời --", "Tiếng chuông báo hiệu đến giờ vào lớp", "Minh xếp hàng vào lớp", "Minh đang đứng ở sân trường"],
+                        correct: 1
+                    },
+                    {
+                        label: "2. Thông tin đó thuộc dạng nào?",
+                        options: ["-- Chọn dạng thông tin --", "Dạng chữ", "Dạng hình ảnh", "Dạng âm thanh"],
+                        correct: 3
+                    },
+                    {
+                        label: "3. Quyết định của bạn Minh là gì?",
+                        options: ["-- Chọn quyết định --", "Nghe tiếng chuông", "Xếp hàng vào lớp", "Chạy đi chơi tiếp"],
+                        correct: 2
+                    }
+                ],
+                explanation: "Thông tin là 'Tiếng chuông báo hiệu đến giờ vào lớp' (dạng âm thanh). Quyết định của Minh là 'Xếp hàng vào lớp'."
+            },
+            {
+                id: "Câu 17",
+                title: "Truy tìm 4 bộ phận cơ bản của máy tính để bàn (Câu 17)",
+                desc: "Em hãy bấm chọn ĐÚNG 4 bộ phận cơ bản của máy tính để bàn trong các món đồ dưới đây nhé!",
+                type: "multiselect",
+                items: [
+                    { name: "Màn hình", icon: "🖥️", isCorrect: true },
+                    { name: "Máy in", icon: "🖨️", isCorrect: false },
+                    { name: "Thân máy", icon: "🗄️", isCorrect: true },
+                    { name: "Loa nghe nhạc", icon: "🔊", isCorrect: false },
+                    { name: "Bàn phím", icon: "⌨️", isCorrect: true },
+                    { name: "Chuột máy tính", icon: "🖱️", isCorrect: true }
+                ],
+                explanation: "4 bộ phận cơ bản của máy tính để bàn gồm: Màn hình, Thân máy, Bàn phím và Chuột máy tính."
+            },
+            {
+                id: "Câu 18b",
+                title: "So sánh tắt Laptop và Máy tính để bàn (Câu 18b)",
+                desc: "Khi em sử dụng máy tính xách tay (laptop), thao tác tắt máy có gì khác so với máy tính để bàn? Vì sao?",
+                type: "single_choice",
+                options: [
+                    "Không cần nhấn nút công tắc tắt màn hình riêng, vì màn hình laptop gắn liền với thân máy và tự tắt khi máy tắt.",
+                    "Phải rút dây điện ra ngay lập tức thì laptop mới tắt được.",
+                    "Laptop không cần bấm nút Shut down, chỉ cần gập nắp lại là tự tắt hoàn toàn."
+                ],
+                correct: 0,
+                explanation: "Khác biệt là ở laptop KHÔNG cần nhấn nút công tắc tắt màn hình, vì màn hình laptop gắn liền với thân máy nên sẽ tự động tắt cùng máy tính!"
+            }
+        ];
+
+        // ==========================================
+        // 2. BIẾN TRẠNG THÁI TRÒ CHƠI & ÂM THANH
+        // ==========================================
+        let currentMode = 'all'; // 'all', 'quiz', 'order', 'situation'
+        let score = 0;
+        let soundEnabled = true;
+
+        // Trạng thái Chặng 1 (Quiz)
+        let quizIndex = 0;
+        let quizAnswered = false;
+
+        // Trạng thái Chặng 2 (Order)
+        let selectedOrder = []; // Lưu mảng id ['B', 'D', 'A', 'C']
+
+        // Trạng thái Chặng 3 (Situation)
+        let sitIndex = 0;
+        let selectedMulti = new Set();
+        let selectedSingleSit = null;
+
+        // Danh sách câu làm sai để ôn lại cuối game
+        let mistakes = [];
+
+        // Khởi tạo bộ tổng hợp âm thanh Tone.js
+        let synth = null;
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                if (!synth) {
+                    synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                }
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                const now = Tone.now();
+                if (type === 'click') {
+                    synth.triggerAttackRelease("C5", "32n", now);
+                } else if (type === 'correct') {
+                    synth.triggerAttackRelease(["C5", "E5", "G5"], "16n", now);
+                    synth.triggerAttackRelease("C6", "8n", now + 0.15);
+                } else if (type === 'wrong') {
+                    synth.triggerAttackRelease(["E3", "Eb3"], "8n", now);
+                } else if (type === 'win') {
+                    synth.triggerAttackRelease("C5", "16n", now);
+                    synth.triggerAttackRelease("E5", "16n", now + 0.12);
+                    synth.triggerAttackRelease("G5", "16n", now + 0.24);
+                    synth.triggerAttackRelease("C6", "4n", now + 0.36);
+                }
+            } catch (e) {
+                // Bỏ qua lỗi âm thanh nếu trình duyệt chặn autoplay
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-toggle').innerText = soundEnabled ? '🔊' : '🔇';
+        }
+
+        // ==========================================
+        // 3. ĐIỀU HƯỚNG MÀN HÌNH
+        // ==========================================
+        function hideAllScreens() {
+            ['screen-start', 'screen-quiz', 'screen-order', 'screen-situation', 'screen-result'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+        }
+
+        function startGame(mode) {
+            playSound('click');
+            currentMode = mode;
+            score = 0;
+            mistakes = [];
+            quizIndex = 0;
+            sitIndex = 0;
+            updateScoreUI();
+
+            document.getElementById('game-header').classList.remove('hidden');
+
+            if (mode === 'all' || mode === 'quiz') {
+                loadQuizScreen();
+            } else if (mode === 'order') {
+                loadOrderScreen();
+            } else if (mode === 'situation') {
+                loadSituationScreen();
+            }
+        }
+
+        function updateScoreUI() {
+            document.getElementById('score-display').innerText = score;
+        }
+
+        function updateProgress(percent, badgeText) {
+            document.getElementById('progress-bar').style.width = `${Math.min(100, Math.max(0, percent))}%`;
+            document.getElementById('stage-badge').innerText = badgeText;
+        }
+
+        // ==========================================
+        // 4. LOGIC CHẶNG 1: TRẮC NGHIỆM (CÂU 1 -> 15)
+        // ==========================================
+        function loadQuizScreen() {
+            hideAllScreens();
+            document.getElementById('screen-quiz').classList.remove('hidden');
+            quizAnswered = false;
+
+            const q = quizData[quizIndex];
+            const totalSteps = currentMode === 'all' ? (quizData.length + 1 + situationsData.length) : quizData.length;
+            updateProgress((quizIndex / totalSteps) * 100, `Chặng 1: Đố Vui`);
+
+            document.getElementById('quiz-icon').innerText = q.icon;
+            document.getElementById('quiz-number').innerText = `${q.id} (${quizIndex + 1} / ${quizData.length})`;
+            document.getElementById('quiz-question').innerText = q.question;
+
+            const optionsContainer = document.getElementById('quiz-options');
+            optionsContainer.innerHTML = '';
+
+            const letters = ['A', 'B', 'C', 'D'];
+            const colors = [
+                'bg-sky-50 hover:bg-sky-100 border-sky-300 text-sky-950',
+                'bg-emerald-50 hover:bg-emerald-100 border-emerald-300 text-emerald-950',
+                'bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-950',
+                'bg-purple-50 hover:bg-purple-100 border-purple-300 text-purple-950'
+            ];
+
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = `btn-3d text-left p-4 rounded-2xl border-2 font-bold text-base sm:text-lg flex items-center gap-3 transition ${colors[idx]}`;
+                btn.innerHTML = `
+                    <span class="w-9 h-9 rounded-xl bg-white shadow-xs flex items-center justify-center font-black text-slate-700 shrink-0">${letters[idx]}</span>
+                    <span>${opt}</span>
+                `;
+                btn.onclick = () => handleQuizAnswer(idx, btn);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function handleQuizAnswer(selectedIdx, btnElement) {
+            if (quizAnswered) return;
+            quizAnswered = true;
+
+            const q = quizData[quizIndex];
+            const isCorrect = selectedIdx === q.correct;
+
+            if (isCorrect) {
+                playSound('correct');
+                score += 10;
+                updateScoreUI();
+                btnElement.classList.add('ring-4', 'ring-emerald-400', 'bg-emerald-200');
+                showFeedback(true, "Tuyệt vời! Bé giỏi quá!", q.explanation);
+            } else {
+                playSound('wrong');
+                btnElement.classList.add('animate-shake', 'bg-rose-200', 'border-rose-500');
+                mistakes.push({
+                    title: `${q.id}: ${q.question}`,
+                    correctAnswer: q.options[q.correct]
+                });
+                showFeedback(false, "Tiếc quá, chưa đúng rồi!", `Đáp án đúng là: "${q.options[q.correct]}". ${q.explanation}`);
+            }
+        }
+
+        // ==========================================
+        // 5. LOGIC CHẶNG 2: SẮP XẾP TẮT MÁY (CÂU 18A)
+        // ==========================================
+        function loadOrderScreen() {
+            hideAllScreens();
+            document.getElementById('screen-order').classList.remove('hidden');
+
+            const totalSteps = currentMode === 'all' ? (quizData.length + 1 + situationsData.length) : 1;
+            const currentStep = currentMode === 'all' ? quizData.length : 0;
+            updateProgress((currentStep / totalSteps) * 100, `Chặng 2: Thực Hành`);
+
+            resetOrderGame();
+        }
+
+        function resetOrderGame() {
+            selectedOrder = [];
+            renderOrderUI();
+        }
+
+        function renderOrderUI() {
+            // Render 4 ô trống phía trên
+            for (let i = 0; i < 4; i++) {
+                const slotEl = document.getElementById(`slot-${i}`);
+                const cardId = selectedOrder[i];
+                if (cardId) {
+                    const card = orderCardsData.find(c => c.id === cardId);
+                    slotEl.className = "cursor-pointer bg-amber-50 min-h-[120px] rounded-xl border-2 border-amber-400 flex flex-col items-center justify-center p-2 text-center shadow-sm animate-pop";
+                    slotEl.innerHTML = `
+                        <span class="text-xs font-black bg-amber-400 text-amber-950 px-2 py-0.5 rounded-full mb-1">BƯỚC ${i + 1}: ${card.label}</span>
+                        ${card.svg}
+                        <span class="text-xs font-bold text-slate-700 mt-1 leading-tight">${card.text}</span>
+                    `;
+                } else {
+                    slotEl.className = "bg-white min-h-[120px] rounded-xl border-2 border-dashed border-slate-300 flex flex-col items-center justify-center p-2 text-center";
+                    slotEl.innerHTML = `
+                        <span class="text-xs font-black text-slate-400">BƯỚC ${i + 1}</span>
+                        <span class="text-slate-300 text-2xl mt-1">+</span>
+                    `;
+                }
+            }
+
+            // Render 4 thẻ chọn bên dưới
+            const cardsContainer = document.getElementById('order-cards');
+            cardsContainer.innerHTML = '';
+
+            orderCardsData.forEach(card => {
+                const isSelected = selectedOrder.includes(card.id);
+                const cardEl = document.createElement('button');
+                cardEl.disabled = isSelected;
+                cardEl.className = isSelected
+                    ? "opacity-35 bg-slate-100 border-2 border-slate-200 rounded-2xl p-3 flex flex-col items-center justify-center cursor-not-allowed"
+                    : "btn-3d bg-white hover:bg-sky-50 border-2 border-sky-300 rounded-2xl p-3 flex flex-col items-center justify-center cursor-pointer";
+
+                cardEl.innerHTML = `
+                    <span class="text-xs font-black text-sky-700 bg-sky-100 px-2.5 py-0.5 rounded-full mb-1">${card.label}</span>
+                    ${card.svg}
+                    <span class="text-xs sm:text-sm font-extrabold text-slate-800 mt-1.5 leading-tight">${card.text}</span>
+                `;
+                cardEl.onclick = () => selectOrderCard(card.id);
+                cardsContainer.appendChild(cardEl);
+            });
+
+            // Bật/tắt nút kiểm tra
+            document.getElementById('btn-check-order').disabled = selectedOrder.length < 4;
+        }
+
+        function selectOrderCard(id) {
+            if (selectedOrder.length < 4 && !selectedOrder.includes(id)) {
+                playSound('click');
+                selectedOrder.push(id);
+                renderOrderUI();
+            }
+        }
+
+        function removeOrderStep(index) {
+            if (selectedOrder[index]) {
+                playSound('click');
+                selectedOrder.splice(index, 1);
+                renderOrderUI();
+            }
+        }
+
+        function checkOrderAnswer() {
+            // Đáp án đúng của Câu 18a: B (Start) -> D (Power) -> A (Shut down) -> C (Tắt màn hình)
+            const userSequence = selectedOrder.join(' → ');
+            const isCorrect = userSequence === 'B → D → A → C';
+
+            if (isCorrect) {
+                playSound('correct');
+                score += 20;
+                updateScoreUI();
+                showFeedback(
+                    true,
+                    "Quá chuẩn luôn! B → D → A → C",
+                    "Thứ tự tắt máy đúng cách: Nháy Start (B) → Nháy Power (D) → Nháy Shut down (A) → Tắt công tắc màn hình (C)."
+                );
+            } else {
+                playSound('wrong');
+                mistakes.push({
+                    title: "Câu 18a: Sắp xếp thứ tự các bước tắt máy tính đúng cách",
+                    correctAnswer: "Hình B (Start) → Hình D (Power) → Hình A (Shut down) → Hình C (Tắt màn hình)"
+                });
+                showFeedback(
+                    false,
+                    `Bé xếp là (${userSequence}) chưa đúng rồi!`,
+                    "Thứ tự đúng phải là: B → D → A → C (Nháy nút Start → Nháy nút Power → Nháy Shut down → Nhấn nút tắt màn hình)."
+                );
+            }
+        }
+
+        // ==========================================
+        // 6. LOGIC CHẶNG 3: TÌNH HUỐNG TỰ LUẬN (CÂU 16, 17, 18B)
+        // ==========================================
+        function loadSituationScreen() {
+            hideAllScreens();
+            document.getElementById('screen-situation').classList.remove('hidden');
+
+            const sit = situationsData[sitIndex];
+            const totalSteps = currentMode === 'all' ? (quizData.length + 1 + situationsData.length) : situationsData.length;
+            const currentStep = currentMode === 'all' ? (quizData.length + 1 + sitIndex) : sitIndex;
+            updateProgress((currentStep / totalSteps) * 100, `Chặng 3: Tình Huống`);
+
+            document.getElementById('sit-badge').innerText = `${sit.id} (${sitIndex + 1} / ${situationsData.length})`;
+            document.getElementById('sit-title').innerText = sit.title;
+            document.getElementById('sit-desc').innerText = sit.desc;
+
+            const area = document.getElementById('sit-interactive-area');
+            area.innerHTML = '';
+
+            if (sit.type === 'dropdowns') {
+                sit.fields.forEach((f, idx) => {
+                    const div = document.createElement('div');
+                    div.className = "mb-4 bg-white p-3.5 rounded-2xl border-2 border-slate-200";
+                    div.innerHTML = `
+                        <label class="block font-extrabold text-slate-700 mb-2 text-sm sm:text-base">${f.label}</label>
+                        <select id="sit-select-${idx}" class="w-full p-3 rounded-xl border-2 border-purple-300 bg-purple-50/50 font-bold text-slate-800 focus:outline-none focus:border-purple-600">
+                            ${f.options.map((o, oIdx) => `<option value="${oIdx}">${o}</option>`).join('')}
+                        </select>
+                    `;
+                    area.appendChild(div);
+                });
+            } else if (sit.type === 'multiselect') {
+                selectedMulti.clear();
+                const grid = document.createElement('div');
+                grid.className = "grid grid-cols-2 sm:grid-cols-3 gap-3";
+                sit.items.forEach((item, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = "btn-3d bg-white border-2 border-slate-300 p-4 rounded-2xl flex flex-col items-center gap-2 font-extrabold text-slate-800 transition";
+                    btn.innerHTML = `<span class="text-3xl">${item.icon}</span><span>${item.name}</span>`;
+                    btn.onclick = () => {
+                        playSound('click');
+                        if (selectedMulti.has(idx)) {
+                            selectedMulti.delete(idx);
+                            btn.classList.remove('bg-purple-100', 'border-purple-500', 'ring-2', 'ring-purple-400');
+                            btn.classList.add('bg-white', 'border-slate-300');
+                        } else {
+                            selectedMulti.add(idx);
+                            btn.classList.remove('bg-white', 'border-slate-300');
+                            btn.classList.add('bg-purple-100', 'border-purple-500', 'ring-2', 'ring-purple-400');
+                        }
+                    };
+                    grid.appendChild(btn);
+                });
+                area.appendChild(grid);
+            } else if (sit.type === 'single_choice') {
+                selectedSingleSit = null;
+                const list = document.createElement('div');
+                list.className = "space-y-3";
+                sit.options.forEach((opt, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = "sit-single-btn btn-3d w-full text-left bg-white border-2 border-slate-300 p-4 rounded-2xl font-bold text-slate-800 flex items-center gap-3";
+                    btn.innerHTML = `<span class="w-7 h-7 rounded-full border-2 border-purple-400 flex items-center justify-center shrink-0 font-black text-purple-700">${['A', 'B', 'C'][idx]}</span><span>${opt}</span>`;
+                    btn.onclick = () => {
+                        playSound('click');
+                        selectedSingleSit = idx;
+                        document.querySelectorAll('.sit-single-btn').forEach(b => {
+                            b.classList.remove('bg-purple-100', 'border-purple-500');
+                            b.classList.add('bg-white', 'border-slate-300');
+                        });
+                        btn.classList.remove('bg-white', 'border-slate-300');
+                        btn.classList.add('bg-purple-100', 'border-purple-500');
+                    };
+                    list.appendChild(btn);
+                });
+                area.appendChild(list);
+            }
+        }
+
+        function checkSituationAnswer() {
+            const sit = situationsData[sitIndex];
+            let isCorrect = false;
+
+            if (sit.type === 'dropdowns') {
+                let allFilled = true;
+                let allMatch = true;
+                sit.fields.forEach((f, idx) => {
+                    const val = parseInt(document.getElementById(`sit-select-${idx}`).value);
+                    if (val === 0) allFilled = false;
+                    if (val !== f.correct) allMatch = false;
+                });
+                if (!allFilled) {
+                    showToast("Bé hãy chọn đầy đủ cả 3 mục nhé!");
+                    return;
+                }
+                isCorrect = allMatch;
+            } else if (sit.type === 'multiselect') {
+                if (selectedMulti.size === 0) {
+                    showToast("Bé hãy bấm chọn các bộ phận của máy tính nhé!");
+                    return;
+                }
+                const correctIndices = sit.items.map((item, idx) => item.isCorrect ? idx : -1).filter(idx => idx !== -1);
+                isCorrect = selectedMulti.size === correctIndices.length && correctIndices.every(i => selectedMulti.has(i));
+            } else if (sit.type === 'single_choice') {
+                if (selectedSingleSit === null) {
+                    showToast("Bé hãy chọn một câu trả lời nhé!");
+                    return;
+                }
+                isCorrect = selectedSingleSit === sit.correct;
+            }
+
+            if (isCorrect) {
+                playSound('correct');
+                score += 15;
+                updateScoreUI();
+                showFeedback(true, "Xuất sắc! Bé hiểu bài rất chắc!", sit.explanation);
+            } else {
+                playSound('wrong');
+                mistakes.push({
+                    title: `${sit.id}: ${sit.title}`,
+                    correctAnswer: sit.explanation
+                });
+                showFeedback(false, "Chưa chính xác rồi bé ơi!", sit.explanation);
+            }
+        }
+
+        // ==========================================
+        // 7. HỘP THOẠI PHẢN HỒI & CHUYỂN BƯỚC
+        // ==========================================
+        function showFeedback(isSuccess, title, explanation) {
+            const modal = document.getElementById('feedback-modal');
+            const card = document.getElementById('feedback-card');
+            const emoji = document.getElementById('fb-emoji');
+            const titleEl = document.getElementById('fb-title');
+            const expEl = document.getElementById('fb-explanation');
+
+            modal.classList.remove('hidden');
+            if (isSuccess) {
+                card.className = "bg-white rounded-3xl max-w-md w-full p-6 text-center shadow-2xl border-4 border-emerald-400 animate-pop";
+                emoji.innerText = "🌟";
+                titleEl.className = "text-2xl font-black mb-2 text-emerald-600";
+            } else {
+                card.className = "bg-white rounded-3xl max-w-md w-full p-6 text-center shadow-2xl border-4 border-rose-400 animate-pop";
+                emoji.innerText = "💡";
+                titleEl.className = "text-2xl font-black mb-2 text-rose-600";
+            }
+
+            titleEl.innerText = title;
+            expEl.innerText = explanation;
+        }
+
+        function nextStep() {
+            playSound('click');
+            document.getElementById('feedback-modal').classList.add('hidden');
+
+            // Xác định bước tiếp theo dựa trên màn hình hiện tại
+            if (!document.getElementById('screen-quiz').classList.contains('hidden')) {
+                quizIndex++;
+                if (quizIndex < quizData.length) {
+                    loadQuizScreen();
+                } else if (currentMode === 'all') {
+                    loadOrderScreen();
+                } else {
+                    showFinalResult();
+                }
+            } else if (!document.getElementById('screen-order').classList.contains('hidden')) {
+                if (currentMode === 'all') {
+                    loadSituationScreen();
+                } else {
+                    showFinalResult();
+                }
+            } else if (!document.getElementById('screen-situation').classList.contains('hidden')) {
+                sitIndex++;
+                if (sitIndex < situationsData.length) {
+                    loadSituationScreen();
+                } else {
+                    showFinalResult();
+                }
+            }
+        }
+
+        function showFinalResult() {
+            playSound('win');
+            hideAllScreens();
+            updateProgress(100, "Hoàn thành!");
+            document.getElementById('screen-result').classList.remove('hidden');
+            document.getElementById('final-score').innerText = score;
+
+            // Đánh giá huy hiệu
+            const medalEl = document.getElementById('medal-title');
+            const msgEl = document.getElementById('result-message');
+
+            if (mistakes.length === 0) {
+                medalEl.innerText = "👑 HUY HIỆU: SIÊU SAO TIN HỌC XUẤT SẮC";
+                msgEl.innerText = "Tuyệt đối 100%! Bé đã thuộc làu toàn bộ đề cương rồi!";
+            } else if (mistakes.length <= 3) {
+                medalEl.innerText = "🥇 HUY HIỆU: NHÀ THÁM HIỂM TIN HỌC GIỎI";
+                msgEl.innerText = "Bé làm rất tốt! Chỉ còn một vài câu nhỏ nữa là hoàn hảo rồi!";
+            } else {
+                medalEl.innerText = "🌱 HUY HIỆU: CHIẾN BINH TIN HỌC CHĂM CHỈ";
+                msgEl.innerText = "Cố lên bé nhé! Hãy xem lại các câu bên dưới và chơi lại để đạt điểm tối đa nào!";
+            }
+
+            // Hiển thị danh sách câu sai nếu có
+            const reviewBox = document.getElementById('review-mistakes-box');
+            const listEl = document.getElementById('mistakes-list');
+            if (mistakes.length > 0) {
+                reviewBox.classList.remove('hidden');
+                listEl.innerHTML = mistakes.map(m => `
+                    <li class="bg-white p-2.5 rounded-xl border border-rose-200">
+                        <div class="font-extrabold text-slate-800">${m.title}</div>
+                        <div class="text-emerald-700 font-bold mt-0.5">👉 Ghi nhớ: ${m.correctAnswer}</div>
+                    </li>
+                `).join('');
+            } else {
+                reviewBox.classList.add('hidden');
+            }
+        }
+
+        // ==========================================
+        // 8. CÁC TIỆN ÍCH KHÁC (MODAL, TOAST)
+        // ==========================================
+        function openStudySheet() {
+            playSound('click');
+            document.getElementById('study-modal').classList.remove('hidden');
+        }
+
+        function closeStudySheet() {
+            playSound('click');
+            document.getElementById('study-modal').classList.add('hidden');
+        }
+
+        function confirmGoHome() {
+            playSound('click');
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            playSound('click');
+            document.getElementById('confirm-modal').classList.add('hidden');
+        }
+
+        function goHome() {
+            playSound('click');
+            document.getElementById('confirm-modal').classList.add('hidden');
+            document.getElementById('game-header').classList.add('hidden');
+            hideAllScreens();
+            document.getElementById('screen-start').classList.remove('hidden');
+        }
+
+        // Thông báo nhỏ thay thế alert()
+        function showToast(msg) {
+            const toast = document.createElement('div');
+            toast.className = "fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-800 text-white font-bold px-5 py-3 rounded-2xl shadow-xl z-50 animate-pop text-sm sm:text-base";
+            toast.innerText = "⚠️ " + msg;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2200);
+        }
+    </script>
+</body>
+</html>
